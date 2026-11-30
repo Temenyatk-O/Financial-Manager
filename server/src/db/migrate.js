@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const bcrypt = require('bcrypt');
 const dotenv = require('dotenv');
 const mysql = require('mysql2/promise');
 
@@ -169,6 +170,16 @@ async function runMigrations(options = {}) {
     const [existingRows] = await conn.query('SELECT version, checksum FROM schema_migrations');
     const existingMap = new Map(existingRows.map((row) => [row.version, row.checksum]));
 
+    // Normalize legacy db.sql index name on categories if present so 005_user_categories_and_currency.sql succeeds
+    const [catTable] = await conn.query("SHOW TABLES LIKE 'categories'");
+    if (catTable.length > 0) {
+      const [legacyIdx] = await conn.query("SHOW INDEX FROM categories WHERE Key_name = 'name'");
+      const [namedIdx] = await conn.query("SHOW INDEX FROM categories WHERE Key_name = 'uq_categories_name_type'");
+      if (legacyIdx.length > 0 && namedIdx.length === 0) {
+        await conn.query('ALTER TABLE categories DROP INDEX `name`, ADD UNIQUE KEY uq_categories_name_type (name, type)');
+      }
+    }
+
     if (!fs.existsSync(migrationsDir)) {
       throw new Error(`Migrations directory not found: ${migrationsDir}`);
     }
@@ -209,6 +220,20 @@ async function runMigrations(options = {}) {
         checksum,
       ]);
       applied.push(file);
+    }
+
+    // Hash any legacy plaintext passwords from db.sql with bcrypt cost 12
+    const [userRows] = await conn.query('SELECT id, password_hash FROM users');
+    for (const userRow of userRows) {
+      if (
+        typeof userRow.password_hash === 'string' &&
+        !userRow.password_hash.startsWith('$2a$') &&
+        !userRow.password_hash.startsWith('$2b$') &&
+        !userRow.password_hash.startsWith('$2y$')
+      ) {
+        const hashed = await bcrypt.hash(userRow.password_hash, 12);
+        await conn.query('UPDATE users SET password_hash = ? WHERE id = ?', [hashed, userRow.id]);
+      }
     }
 
     return { database, applied, skipped };
