@@ -2,9 +2,13 @@ const express = require('express');
 const { pingDb } = require('../config/db');
 const { env } = require('../config/env');
 const authRoutes = require('./authRoutes');
+const userRoutes = require('./userRoutes');
 const categoryRoutes = require('./categoryRoutes');
 const transactionRoutes = require('./transactionRoutes');
 const goalRoutes = require('./goalRoutes');
+const analyticsRoutes = require('./analyticsRoutes');
+const budgetRoutes = require('./budgetRoutes');
+const recurringRoutes = require('./recurringRoutes');
 
 const router = express.Router();
 
@@ -24,8 +28,12 @@ router.get('/ping-db', async (req, res) => {
 });
 
 router.use('/auth', authRoutes);
+router.use('/users', userRoutes);
 router.use('/categories', categoryRoutes);
 router.use('/transactions', transactionRoutes);
 router.use('/goals', goalRoutes);
+router.use('/analytics', analyticsRoutes);
+router.use('/budgets', budgetRoutes);
+router.use('/recurring', recurringRoutes);
 
 module.exports = router;

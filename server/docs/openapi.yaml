@@ -993,3 +993,306 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+
+  /api/goals/{id}/contribute:
+    post:
+      summary: Contribute funds from overall balance to a goal atomically
+      tags:
+        - Goals
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - amount
+              properties:
+                amount:
+                  type: number
+                  exclusiveMinimum: true
+      responses:
+        '200':
+          description: Contribution applied
+        '401':
+          description: Unauthorized
+        '404':
+          description: Goal not found
+  /api/analytics/monthly:
+    get:
+      summary: Monthly income, expense, net, and savings rate series
+      tags:
+        - Analytics
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: months
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 24
+            default: 6
+      responses:
+        '200':
+          description: Monthly analytics series
+        '401':
+          description: Unauthorized
+  /api/budgets:
+    get:
+      summary: List monthly budgets with spend and alert status
+      tags:
+        - Budgets
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: month
+          schema:
+            type: string
+            example: '2026-11'
+      responses:
+        '200':
+          description: Monthly budgets
+        '401':
+          description: Unauthorized
+    put:
+      summary: Create or update a monthly budget limit for a category
+      tags:
+        - Budgets
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - categoryId
+                - monthlyLimit
+                - monthYear
+              properties:
+                categoryId:
+                  type: integer
+                monthlyLimit:
+                  type: number
+                monthYear:
+                  type: string
+      responses:
+        '200':
+          description: Budget saved
+        '401':
+          description: Unauthorized
+  /api/recurring:
+    get:
+      summary: List recurring rules and materialize any due transactions
+      tags:
+        - Recurring
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Recurring rules
+        '401':
+          description: Unauthorized
+    post:
+      summary: Create a recurring transaction rule
+      tags:
+        - Recurring
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - categoryId
+                - amount
+                - frequency
+                - nextRunDate
+              properties:
+                categoryId:
+                  type: integer
+                amount:
+                  type: number
+                description:
+                  type: string
+                frequency:
+                  type: string
+                  enum: [weekly, monthly, yearly]
+                nextRunDate:
+                  type: string
+                  format: date
+                active:
+                  type: boolean
+      responses:
+        '201':
+          description: Recurring rule created
+        '401':
+          description: Unauthorized
+  /api/recurring/{id}:
+    patch:
+      summary: Update or pause/resume a recurring rule
+      tags:
+        - Recurring
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Recurring rule updated
+        '404':
+          description: Recurring rule not found
+    delete:
+      summary: Delete a recurring rule
+      tags:
+        - Recurring
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Recurring rule deleted
+        '404':
+          description: Recurring rule not found
+  /api/transactions/export:
+    get:
+      summary: Export user transactions as formula-safe CSV
+      tags:
+        - Transactions
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum: [csv]
+            default: csv
+      responses:
+        '200':
+          description: CSV file download
+          content:
+            text/csv:
+              schema:
+                type: string
+  /api/transactions/import:
+    post:
+      summary: Validate (dryRun) or atomically import transactions from CSV/rows
+      tags:
+        - Transactions
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Dry-run validation preview
+        '201':
+          description: Transactions imported
+  /api/categories/{id}:
+    put:
+      summary: Update a user-owned custom category
+      tags:
+        - Categories
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Category updated
+        '403':
+          description: Forbidden (global or other user category)
+    delete:
+      summary: Delete a user-owned custom category if unreferenced
+      tags:
+        - Categories
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Category deleted
+        '403':
+          description: Forbidden
+        '409':
+          description: Category is in use
+  /api/users/me:
+    get:
+      summary: Get authenticated user profile
+      tags:
+        - Users
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: User profile
+    patch:
+      summary: Update authenticated user name or currency
+      tags:
+        - Users
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: User profile updated
+  /api/auth/change-password:
+    post:
+      summary: Change password for authenticated user
+      tags:
+        - Auth
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Password changed
+        '401':
+          description: Incorrect current password
+  /api/auth/forgot-password:
+    post:
+      summary: Generate a password reset token
+      tags:
+        - Auth
+      responses:
+        '200':
+          description: Reset token generated (logged/returned in non-prod)
+  /api/auth/reset-password:
+    post:
+      summary: Reset password using a valid reset token
+      tags:
+        - Auth
+      responses:
+        '200':
+          description: Password reset successful
+        '400':
+          description: Invalid or expired reset token

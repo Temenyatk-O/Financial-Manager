@@ -5,6 +5,7 @@ export interface User {
   name: string;
   email: string;
   currency: string;
+  created_at?: string;
   createdAt?: string;
 }
 
@@ -18,6 +19,8 @@ export interface Category {
   id: number;
   name: string;
   type: TransactionType;
+  userId?: number | null;
+  isCustom?: boolean;
 }
 
 export interface Transaction {
@@ -56,6 +59,69 @@ export interface Goal {
   deadline: string | null;
   createdAt?: string;
   updatedAt?: string;
+}
+
+export interface MonthlyAnalyticsPoint {
+  month: string;
+  income: number;
+  expense: number;
+  net: number;
+  savingsRate: number;
+}
+
+export interface MonthlyAnalyticsResponse {
+  months: MonthlyAnalyticsPoint[];
+  summary: {
+    totalIncome: number;
+    totalExpense: number;
+    net: number;
+    savingsRate: number;
+  };
+}
+
+export type BudgetStatus = 'On Track' | '80% Warning' | 'Over Budget';
+
+export interface BudgetItem {
+  id: number;
+  userId: number;
+  categoryId: number;
+  categoryName: string;
+  monthYear: string;
+  monthlyLimit: number;
+  spent: number;
+  percentage: number;
+  status: BudgetStatus;
+}
+
+export type RecurringFrequency = 'weekly' | 'monthly' | 'yearly';
+
+export interface RecurringRule {
+  id: number;
+  userId: number;
+  categoryId: number;
+  categoryName: string;
+  type: TransactionType;
+  amount: number;
+  description: string | null;
+  frequency: RecurringFrequency;
+  nextRunDate: string;
+  active: boolean;
+}
+
+export interface CsvImportDryRunResult {
+  dryRun: true;
+  totalRows: number;
+  validCount: number;
+  invalidCount: number;
+  errors: Array<{ path: string; message: string; code: string }>;
+  preview: Array<{
+    categoryId: number;
+    categoryName: string;
+    type: TransactionType;
+    amount: number;
+    description: string | null;
+    date: string;
+  }>;
 }
 
 export interface ApiErrorDetail {

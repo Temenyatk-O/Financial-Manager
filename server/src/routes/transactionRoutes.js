@@ -8,6 +8,8 @@ const {
   transactionIdParamSchema,
   updateTransactionSchema,
   spendingQuerySchema,
+  exportTransactionsSchema,
+  importTransactionsSchema,
 } = require('../validators/transactionValidators');
 
 const router = express.Router();
@@ -18,6 +20,8 @@ router.use(requireAuth);
 router.get('/balance', transactionController.getBalance);
 router.put('/balance/reset', transactionController.resetBalance);
 router.get('/spending', validate(spendingQuerySchema), transactionController.getSpending);
+router.get('/export', validate(exportTransactionsSchema), transactionController.exportTransactions);
+router.post('/import', validate(importTransactionsSchema), transactionController.importTransactions);
 router.delete('/expenses', transactionController.deleteExpenseTransactions);
 
 router.get('/', validate(listTransactionsSchema), transactionController.listTransactions);

@@ -29,10 +29,20 @@ async function deleteAllGoals(req, res) {
   res.status(200).json(result);
 }
 
+async function contributeToGoal(req, res) {
+  const result = await goalService.contributeToGoal(
+    req.user.id,
+    req.validated.params.id,
+    req.validated.body
+  );
+  res.status(200).json(result);
+}
+
 module.exports = {
   listGoals,
   createGoal,
   updateGoal,
+  contributeToGoal,
   deleteGoal,
   deleteAllGoals,
 };

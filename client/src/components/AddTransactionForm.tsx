@@ -1,19 +1,25 @@
 import React, { useEffect, useId, useState } from 'react';
 import { apiClient, ApiClientError } from '../api/client';
-import type { Category, TransactionType } from '../api/types';
+import type { Category, RecurringFrequency, TransactionType } from '../api/types';
 import styles from './AddTransactionForm.module.css';
 
 interface AddTransactionFormProps {
+  categoryRefreshKey?: number;
   onTransactionAdded: () => void;
 }
 
-export default function AddTransactionForm({ onTransactionAdded }: AddTransactionFormProps) {
+export default function AddTransactionForm({
+  categoryRefreshKey = 0,
+  onTransactionAdded,
+}: AddTransactionFormProps) {
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');
   const [date, setDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [categoryType, setCategoryType] = useState<TransactionType>('expense');
   const [categories, setCategories] = useState<Category[]>([]);
   const [selectedCategory, setSelectedCategory] = useState('');
+  const [makeRecurring, setMakeRecurring] = useState(false);
+  const [frequency, setFrequency] = useState<RecurringFrequency>('monthly');
   const [statusMessage, setStatusMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -24,6 +30,8 @@ export default function AddTransactionForm({ onTransactionAdded }: AddTransactio
   const categoryId = useId();
   const dateId = useId();
   const descriptionId = useId();
+  const recurringId = useId();
+  const frequencyId = useId();
 
   useEffect(() => {
     let active = true;
@@ -43,7 +51,7 @@ export default function AddTransactionForm({ onTransactionAdded }: AddTransactio
     return () => {
       active = false;
     };
-  }, [categoryType]);
+  }, [categoryType, categoryRefreshKey]);
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -58,17 +66,37 @@ export default function AddTransactionForm({ onTransactionAdded }: AddTransactio
 
     setSubmitting(true);
     try {
+      const catId = Number.parseInt(selectedCategory, 10);
+      const desc = description.trim() || null;
+
       await apiClient.post('/transactions', {
-        categoryId: Number.parseInt(selectedCategory, 10),
+        categoryId: catId,
         amount: parsedAmount,
-        description: description.trim() || null,
+        description: desc,
         date,
       });
+
+      if (makeRecurring) {
+        const dt = new Date(`${date}T00:00:00Z`);
+        if (frequency === 'weekly') dt.setUTCDate(dt.getUTCDate() + 7);
+        else if (frequency === 'monthly') dt.setUTCMonth(dt.getUTCMonth() + 1);
+        else dt.setUTCFullYear(dt.getUTCFullYear() + 1);
+
+        await apiClient.post('/recurring', {
+          categoryId: catId,
+          amount: parsedAmount,
+          description: desc,
+          frequency,
+          nextRunDate: dt.toISOString().slice(0, 10),
+          active: true,
+        });
+      }
 
       setStatusMessage('Transaction added successfully.');
       setAmount('');
       setDescription('');
       setDate(new Date().toISOString().split('T')[0]);
+      setMakeRecurring(false);
       onTransactionAdded();
     } catch (err) {
       if (err instanceof ApiClientError) {
@@ -197,6 +225,36 @@ export default function AddTransactionForm({ onTransactionAdded }: AddTransactio
           disabled={submitting}
         />
       </div>
+
+      <label htmlFor={recurringId} className={styles.radioLabel}>
+        <input
+          id={recurringId}
+          type="checkbox"
+          checked={makeRecurring}
+          onChange={(e) => setMakeRecurring(e.target.checked)}
+          disabled={submitting}
+        />
+        <span>Make recurring</span>
+      </label>
+
+      {makeRecurring && (
+        <div className={styles.field}>
+          <label htmlFor={frequencyId} className={styles.label}>
+            Frequency
+          </label>
+          <select
+            id={frequencyId}
+            className={styles.input}
+            value={frequency}
+            onChange={(e) => setFrequency(e.target.value as RecurringFrequency)}
+            disabled={submitting}
+          >
+            <option value="weekly">Weekly</option>
+            <option value="monthly">Monthly</option>
+            <option value="yearly">Yearly</option>
+          </select>
+        </div>
+      )}
 
       <button type="submit" className={styles.submitBtn} disabled={submitting}>
         {submitting ? 'Adding...' : 'Add Transaction'}

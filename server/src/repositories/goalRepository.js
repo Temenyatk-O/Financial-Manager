@@ -99,11 +99,33 @@ async function deleteAllByUser(userId, conn = getPool()) {
   return result.affectedRows;
 }
 
+async function findByIdAndUserForUpdate(id, userId, conn) {
+  const [rows] = await conn.query(
+    `SELECT id, user_id, name, target_amount, current_amount, monthly_contribution, deadline, created_at, updated_at
+     FROM goals
+     WHERE id = ? AND user_id = ?
+     LIMIT 1
+     FOR UPDATE`,
+    [id, userId]
+  );
+  return mapGoal(rows[0]);
+}
+
+async function incrementCurrentAmount(id, userId, amount, conn) {
+  await conn.query(
+    'UPDATE goals SET current_amount = current_amount + ? WHERE id = ? AND user_id = ?',
+    [amount, id, userId]
+  );
+  return findByIdAndUser(id, userId, conn);
+}
+
 module.exports = {
   findAllByUser,
   findByIdAndUser,
+  findByIdAndUserForUpdate,
   create,
   updateByIdAndUser,
+  incrementCurrentAmount,
   deleteByIdAndUser,
   deleteAllByUser,
 };

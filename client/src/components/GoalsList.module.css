@@ -71,6 +71,26 @@
   flex-wrap: wrap;
 }
 
+.contributeBtn {
+  min-height: 36px;
+  padding: 0.375rem 0.75rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  background-color: var(--accent);
+  color: var(--accent-contrast);
+  border: none;
+}
+
+.contributeRow {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: 0.5rem;
+  flex-wrap: wrap;
+}
+
 .editBtn,
 .deleteBtn,
 .saveBtn,

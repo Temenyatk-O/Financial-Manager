@@ -49,6 +49,18 @@ async function resetBalance(req, res) {
   res.status(200).json(result);
 }
 
+async function exportTransactions(req, res) {
+  const csv = await transactionService.exportTransactionsCsv(req.user.id, req.validated.query);
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', 'attachment; filename="transactions.csv"');
+  res.status(200).send(csv);
+}
+
+async function importTransactions(req, res) {
+  const result = await transactionService.importTransactions(req.user.id, req.validated.body);
+  res.status(result.dryRun ? 200 : 201).json(result);
+}
+
 module.exports = {
   listTransactions,
   createTransaction,
@@ -59,4 +71,6 @@ module.exports = {
   deleteAllTransactions,
   deleteExpenseTransactions,
   resetBalance,
+  exportTransactions,
+  importTransactions,
 };

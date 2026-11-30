@@ -50,8 +50,20 @@ const updateGoalSchema = {
     }),
 };
 
+const contributeGoalSchema = {
+  params: goalIdParamSchema.params,
+  body: z.object({
+    amount: z.coerce
+      .number()
+      .finite()
+      .positive('amount must be greater than 0')
+      .max(9999999999.99),
+  }),
+};
+
 module.exports = {
   goalIdParamSchema,
   createGoalSchema,
   updateGoalSchema,
+  contributeGoalSchema,
 };

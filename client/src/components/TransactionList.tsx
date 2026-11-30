@@ -1,15 +1,20 @@
 import { useState } from 'react';
 import { apiClient, ApiClientError } from '../api/client';
 import type { Transaction } from '../api/types';
+import { formatCurrency } from '../utils/currency';
 import styles from './TransactionList.module.css';
 
 interface TransactionListProps {
   transactions: Transaction[];
+  currency?: string;
+  lang?: string;
   onTransactionChanged: () => void;
 }
 
 export default function TransactionList({
   transactions,
+  currency = 'USD',
+  lang = 'EN',
   onTransactionChanged,
 }: TransactionListProps) {
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -165,7 +170,7 @@ export default function TransactionList({
                       disabled={isBusy}
                     />
                   ) : (
-                    `$${tx.amount.toFixed(2)}`
+                    formatCurrency(tx.amount, currency, lang)
                   )}
                 </td>
                 <td className={styles.td}>

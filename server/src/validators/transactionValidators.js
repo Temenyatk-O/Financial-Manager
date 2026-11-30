@@ -77,6 +77,30 @@ const spendingQuerySchema = {
   }),
 };
 
+const exportTransactionsSchema = {
+  query: z.object({
+    format: z.preprocess(emptyToUndefined, z.enum(['csv']).default('csv')),
+    type: z.preprocess(emptyToUndefined, z.enum(['income', 'expense']).optional()),
+    categoryId: z.preprocess(emptyToUndefined, z.coerce.number().int().positive().optional()),
+    startDate: z.preprocess(emptyToUndefined, dateStringSchema.optional()),
+    endDate: z.preprocess(emptyToUndefined, dateStringSchema.optional()),
+    search: z.preprocess(emptyToUndefined, z.string().trim().max(100).optional()),
+  }),
+};
+
+const importTransactionsSchema = {
+  body: z
+    .object({
+      csvText: z.string().max(100000).optional(),
+      rows: z.array(z.record(z.string(), z.unknown())).max(500).optional(),
+      mapping: z.record(z.string(), z.string()).optional(),
+      dryRun: z.boolean().optional().default(false),
+    })
+    .refine((data) => Boolean(data.csvText && data.csvText.trim()) || Array.isArray(data.rows), {
+      message: 'Either csvText or rows must be provided',
+    }),
+};
+
 module.exports = {
   isValidIsoDate,
   dateStringSchema,
@@ -85,4 +109,6 @@ module.exports = {
   transactionIdParamSchema,
   updateTransactionSchema,
   spendingQuerySchema,
+  exportTransactionsSchema,
+  importTransactionsSchema,
 };

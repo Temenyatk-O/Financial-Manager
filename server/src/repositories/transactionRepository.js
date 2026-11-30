@@ -230,8 +230,50 @@ async function getSpendingBreakdown(userId, { startDate, endDate } = {}, conn = 
   }));
 }
 
+async function findAllForExport(userId, filters = {}, conn = getPool()) {
+  const { type, categoryId, startDate, endDate, search } = filters;
+
+  const whereClauses = ['t.user_id = ?'];
+  const params = [userId];
+
+  if (type) {
+    whereClauses.push('c.type = ?');
+    params.push(type);
+  }
+  if (categoryId) {
+    whereClauses.push('t.category_id = ?');
+    params.push(categoryId);
+  }
+  if (startDate) {
+    whereClauses.push('t.date >= ?');
+    params.push(startDate);
+  }
+  if (endDate) {
+    whereClauses.push('t.date <= ?');
+    params.push(endDate);
+  }
+  if (search) {
+    const pattern = `%${escapeLike(search)}%`;
+    whereClauses.push('(t.description LIKE ? OR c.name LIKE ?)');
+    params.push(pattern, pattern);
+  }
+
+  const [rows] = await conn.query(
+    `SELECT t.id, t.user_id, t.category_id, t.amount, t.description, t.date,
+            t.created_at, t.updated_at, c.name AS category_name, c.type AS category_type
+     FROM transactions t
+     JOIN categories c ON t.category_id = c.id
+     WHERE ${whereClauses.join(' AND ')}
+     ORDER BY t.date DESC, t.id DESC`,
+    params
+  );
+
+  return rows.map(mapTransaction);
+}
+
 module.exports = {
   findPaginated,
+  findAllForExport,
   findByIdAndUser,
   findByIdAndUserForUpdate,
   create,

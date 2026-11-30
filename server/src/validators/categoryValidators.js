@@ -8,6 +8,12 @@ const listCategoriesSchema = {
   }),
 };
 
+const categoryIdParamSchema = {
+  params: z.object({
+    id: z.coerce.number().int().positive('Category id must be a positive integer'),
+  }),
+};
+
 const createCategorySchema = {
   body: z.object({
     name: z
@@ -19,7 +25,21 @@ const createCategorySchema = {
   }),
 };
 
+const updateCategorySchema = {
+  params: categoryIdParamSchema.params,
+  body: z
+    .object({
+      name: z.string().trim().min(1).max(50).optional(),
+      type: z.enum(['income', 'expense']).optional(),
+    })
+    .refine((data) => Object.keys(data).length > 0, {
+      message: 'At least one field must be provided for update',
+    }),
+};
+
 module.exports = {
   listCategoriesSchema,
+  categoryIdParamSchema,
   createCategorySchema,
+  updateCategorySchema,
 };

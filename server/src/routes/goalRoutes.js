@@ -6,6 +6,7 @@ const {
   goalIdParamSchema,
   createGoalSchema,
   updateGoalSchema,
+  contributeGoalSchema,
 } = require('../validators/goalValidators');
 
 const router = express.Router();
@@ -17,6 +18,7 @@ router.post('/', validate(createGoalSchema), goalController.createGoal);
 router.delete('/', goalController.deleteAllGoals);
 
 router.put('/:id', validate(updateGoalSchema), goalController.updateGoal);
+router.post('/:id/contribute', validate(contributeGoalSchema), goalController.contributeToGoal);
 router.delete('/:id', validate(goalIdParamSchema), goalController.deleteGoal);
 
 module.exports = router;

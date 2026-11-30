@@ -1,19 +1,32 @@
 import { useState } from 'react';
 import { apiClient, ApiClientError } from '../api/client';
 import type { Goal } from '../api/types';
+import { formatCurrency } from '../utils/currency';
 import styles from './GoalsList.module.css';
 
 interface GoalsListProps {
   goals: Goal[];
+  currency?: string;
+  lang?: string;
   onGoalUpdated: () => void;
   onGoalDeleted: () => void;
 }
 
-export default function GoalsList({ goals, onGoalUpdated, onGoalDeleted }: GoalsListProps) {
+export default function GoalsList({
+  goals,
+  currency = 'USD',
+  lang = 'EN',
+  onGoalUpdated,
+  onGoalDeleted,
+}: GoalsListProps) {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editName, setEditName] = useState('');
   const [editTarget, setEditTarget] = useState('');
   const [editCurrent, setEditCurrent] = useState('');
+
+  const [contributingId, setContributingId] = useState<number | null>(null);
+  const [contributeAmount, setContributeAmount] = useState('');
+
   const [busyId, setBusyId] = useState<number | null>(null);
   const [error, setError] = useState('');
 
@@ -23,6 +36,7 @@ export default function GoalsList({ goals, onGoalUpdated, onGoalDeleted }: Goals
 
   const startEdit = (goal: Goal) => {
     setError('');
+    setContributingId(null);
     setEditingId(goal.id);
     setEditName(goal.name);
     setEditTarget(String(goal.targetAmount));
@@ -59,6 +73,27 @@ export default function GoalsList({ goals, onGoalUpdated, onGoalDeleted }: Goals
     }
   };
 
+  const handleContribute = async (goalId: number) => {
+    setError('');
+    const parsed = Number.parseFloat(contributeAmount);
+    if (!Number.isFinite(parsed) || parsed <= 0) {
+      setError('Contribution amount must be greater than 0.');
+      return;
+    }
+
+    setBusyId(goalId);
+    try {
+      await apiClient.post(`/goals/${goalId}/contribute`, { amount: parsed });
+      setContributingId(null);
+      setContributeAmount('');
+      onGoalUpdated();
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : 'Failed to add contribution.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const handleDelete = async (goalId: number) => {
     setError('');
     setBusyId(goalId);
@@ -83,6 +118,7 @@ export default function GoalsList({ goals, onGoalUpdated, onGoalDeleted }: Goals
       <div className={styles.list}>
         {goals.map((goal) => {
           const isEditing = editingId === goal.id;
+          const isContributing = contributingId === goal.id;
           const isBusy = busyId === goal.id;
           const safeTarget = goal.targetAmount > 0 ? goal.targetAmount : 0;
           const currentAmount = Math.max(0, goal.currentAmount);
@@ -164,16 +200,22 @@ export default function GoalsList({ goals, onGoalUpdated, onGoalDeleted }: Goals
                   </div>
 
                   <p className={styles.detail}>
-                    Target: <span className={styles.detailValue}>${safeTarget.toFixed(2)}</span>
+                    Target:{' '}
+                    <span className={styles.detailValue}>
+                      {formatCurrency(safeTarget, currency, lang)}
+                    </span>
                   </p>
                   <p className={styles.detail}>
-                    Saved: <span className={styles.detailValue}>${currentAmount.toFixed(2)}</span>
+                    Saved:{' '}
+                    <span className={styles.detailValue}>
+                      {formatCurrency(currentAmount, currency, lang)}
+                    </span>
                   </p>
                   <p className={styles.detail}>
                     Monthly Contribution:{' '}
                     <span className={styles.detailValue}>
                       {goal.monthlyContribution !== null
-                        ? `$${goal.monthlyContribution.toFixed(2)}`
+                        ? formatCurrency(goal.monthlyContribution, currency, lang)
                         : 'N/A'}
                     </span>
                   </p>
@@ -196,10 +238,56 @@ export default function GoalsList({ goals, onGoalUpdated, onGoalDeleted }: Goals
                     {progressPct}% —{' '}
                     {progressPct >= 100
                       ? 'Goal Achieved!'
-                      : `$${remaining.toFixed(2)} remaining`}
+                      : `${formatCurrency(remaining, currency, lang)} remaining`}
                   </p>
 
+                  {isContributing && (
+                    <div className={styles.contributeRow}>
+                      <input
+                        type="number"
+                        min="0.01"
+                        step="0.01"
+                        aria-label={`Contribution amount for ${goal.name}`}
+                        className={styles.input}
+                        value={contributeAmount}
+                        onChange={(e) => setContributeAmount(e.target.value)}
+                        placeholder="Amount"
+                        disabled={isBusy}
+                      />
+                      <button
+                        type="button"
+                        className={styles.saveBtn}
+                        onClick={() => handleContribute(goal.id)}
+                        disabled={isBusy}
+                      >
+                        Confirm
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.cancelBtn}
+                        onClick={() => setContributingId(null)}
+                        disabled={isBusy}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  )}
+
                   <div className={styles.actions}>
+                    <button
+                      type="button"
+                      className={styles.contributeBtn}
+                      aria-label={`Add funds to ${goal.name}`}
+                      onClick={() => {
+                        setError('');
+                        setEditingId(null);
+                        setContributingId(goal.id);
+                        setContributeAmount('');
+                      }}
+                      disabled={isBusy}
+                    >
+                      Add Funds
+                    </button>
                     <button
                       type="button"
                       className={styles.editBtn}

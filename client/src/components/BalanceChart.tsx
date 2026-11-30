@@ -10,7 +10,8 @@ import {
   type ChartOptions,
 } from 'chart.js';
 import { Bar, Pie } from 'react-chartjs-2';
-import type { SpendingItem } from '../api/types';
+import type { MonthlyAnalyticsPoint, SpendingItem } from '../api/types';
+import { formatCurrency } from '../utils/currency';
 import styles from './BalanceChart.module.css';
 
 ChartJS.register(ArcElement, Tooltip, Legend, CategoryScale, LinearScale, BarElement, ChartTitle);
@@ -29,10 +30,13 @@ const PIE_COLORS = [
 ];
 
 interface BalanceChartProps {
-  chartType: 'balance' | 'pie';
+  chartType: 'balance' | 'pie' | 'cashflow';
   title: string;
   balance?: number;
   spendingData?: SpendingItem[];
+  monthlyData?: MonthlyAnalyticsPoint[];
+  currency?: string;
+  lang?: string;
 }
 
 export default function BalanceChart({
@@ -40,6 +44,9 @@ export default function BalanceChart({
   title,
   balance = 0,
   spendingData = [],
+  monthlyData = [],
+  currency = 'USD',
+  lang = 'EN',
 }: BalanceChartProps) {
   if (chartType === 'balance') {
     const isNegative = balance < 0;
@@ -61,27 +68,72 @@ export default function BalanceChart({
       maintainAspectRatio: false,
       plugins: {
         legend: { display: false },
-        title: {
-          display: true,
-          text: title,
-          color: '#94a3b8',
-        },
+        title: { display: true, text: title, color: '#94a3b8' },
       },
       scales: {
-        x: {
-          ticks: { color: '#94a3b8' },
-          grid: { color: 'rgba(148, 163, 184, 0.18)' },
-        },
-        y: {
-          ticks: { color: '#94a3b8' },
-          grid: { color: 'rgba(148, 163, 184, 0.18)' },
-        },
+        x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148, 163, 184, 0.18)' } },
+        y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148, 163, 184, 0.18)' } },
       },
     };
 
     return (
-      <div className={styles.wrapper} role="img" aria-label={`${title}: $${balance.toFixed(2)}`}>
+      <div
+        className={styles.wrapper}
+        role="img"
+        aria-label={`${title}: ${formatCurrency(balance, currency, lang)}`}
+      >
         <Bar data={data} options={options} />
+      </div>
+    );
+  }
+
+  if (chartType === 'cashflow') {
+    if (!monthlyData || monthlyData.length === 0) {
+      return <p className={styles.empty}>No cashflow data available yet.</p>;
+    }
+
+    const data = {
+      labels: monthlyData.map((m) => m.month),
+      datasets: [
+        {
+          label: 'Income',
+          data: monthlyData.map((m) => m.income),
+          backgroundColor: '#22c55e',
+        },
+        {
+          label: 'Expense',
+          data: monthlyData.map((m) => m.expense),
+          backgroundColor: '#ef4444',
+        },
+      ],
+    };
+
+    const options: ChartOptions<'bar'> = {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { labels: { color: '#94a3b8' } },
+        title: { display: true, text: title, color: '#94a3b8' },
+      },
+      scales: {
+        x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148, 163, 184, 0.18)' } },
+        y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148, 163, 184, 0.18)' } },
+      },
+    };
+
+    return (
+      <div>
+        <div className={styles.wrapper} role="img" aria-label={title}>
+          <Bar data={data} options={options} />
+        </div>
+        <ul className="sr-only" aria-label={`${title} monthly summary`}>
+          {monthlyData.map((m) => (
+            <li key={m.month}>
+              {m.month}: Income {formatCurrency(m.income, currency, lang)}, Expense{' '}
+              {formatCurrency(m.expense, currency, lang)}
+            </li>
+          ))}
+        </ul>
       </div>
     );
   }
@@ -107,21 +159,14 @@ export default function BalanceChart({
     plugins: {
       legend: {
         position: 'bottom',
-        labels: {
-          color: '#94a3b8',
-          boxWidth: 12,
-        },
+        labels: { color: '#94a3b8', boxWidth: 12 },
       },
-      title: {
-        display: true,
-        text: title,
-        color: '#94a3b8',
-      },
+      title: { display: true, text: title, color: '#94a3b8' },
     },
   };
 
   const summaryText = spendingData
-    .map((item) => `${item.categoryName}: $${item.total.toFixed(2)}`)
+    .map((item) => `${item.categoryName}: ${formatCurrency(item.total, currency, lang)}`)
     .join(', ');
 
   return (
@@ -132,7 +177,7 @@ export default function BalanceChart({
       <ul className="sr-only" aria-label={`${title} breakdown`}>
         {spendingData.map((item) => (
           <li key={item.categoryId}>
-            {item.categoryName}: ${item.total.toFixed(2)}
+            {item.categoryName}: {formatCurrency(item.total, currency, lang)}
           </li>
         ))}
       </ul>

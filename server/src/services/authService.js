@@ -1,7 +1,8 @@
+const crypto = require('crypto');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const { env } = require('../config/env');
-const { withTransaction } = require('../config/db');
+const { getPool, withTransaction } = require('../config/db');
 const { AppError } = require('../middleware/errorHandler');
 const { JWT_ISSUER, JWT_AUDIENCE } = require('../middleware/authMiddleware');
 const userRepository = require('../repositories/userRepository');
@@ -78,7 +79,91 @@ async function login({ email, password }) {
   };
 }
 
+async function changePassword(userId, { currentPassword, newPassword }) {
+  const userRow = await userRepository.findByIdWithPassword(userId);
+  if (!userRow) {
+    throw new AppError(404, 'NOT_FOUND', 'User not found');
+  }
+
+  const isMatch = await bcrypt.compare(currentPassword, userRow.password_hash);
+  if (!isMatch) {
+    throw new AppError(401, 'UNAUTHORIZED', 'Current password is incorrect');
+  }
+
+  const passwordHash = await bcrypt.hash(newPassword, BCRYPT_COST);
+  await userRepository.updatePasswordById(userId, passwordHash);
+
+  return {
+    success: true,
+    message: 'Password changed successfully',
+  };
+}
+
+async function forgotPassword({ email }) {
+  const userRow = await userRepository.findByEmail(email);
+  let rawToken = null;
+
+  if (userRow) {
+    rawToken = crypto.randomBytes(32).toString('hex');
+    const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+
+    await getPool().query(
+      `INSERT INTO password_resets (user_id, token_hash, expires_at)
+       VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 1 HOUR))`,
+      [userRow.id, tokenHash]
+    );
+
+    if (env.NODE_ENV !== 'production') {
+      console.info(`[auth] Dev password reset token for ${email}: ${rawToken}`);
+    }
+  }
+
+  const response = {
+    success: true,
+    message: 'If that email exists, a password reset link has been generated.',
+  };
+
+  if (rawToken && env.NODE_ENV !== 'production') {
+    response.resetToken = rawToken;
+    response.devResetToken = rawToken;
+  }
+
+  return response;
+}
+
+async function resetPassword({ token, newPassword }) {
+  const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+
+  await withTransaction(async (conn) => {
+    const [rows] = await conn.query(
+      `SELECT id, user_id
+       FROM password_resets
+       WHERE token_hash = ? AND used_at IS NULL AND expires_at > NOW()
+       LIMIT 1
+       FOR UPDATE`,
+      [tokenHash]
+    );
+
+    const resetRow = rows[0];
+    if (!resetRow) {
+      throw new AppError(400, 'VALIDATION_ERROR', 'Invalid or expired reset token');
+    }
+
+    const passwordHash = await bcrypt.hash(newPassword, BCRYPT_COST);
+    await userRepository.updatePasswordById(resetRow.user_id, passwordHash, conn);
+    await conn.query('UPDATE password_resets SET used_at = NOW() WHERE id = ?', [resetRow.id]);
+  });
+
+  return {
+    success: true,
+    message: 'Password reset successful',
+  };
+}
+
 module.exports = {
   register,
   login,
+  changePassword,
+  forgotPassword,
+  resetPassword,
 };
