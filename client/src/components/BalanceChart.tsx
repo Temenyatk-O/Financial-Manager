@@ -77,12 +77,12 @@ export default function BalanceChart({
     };
 
     return (
-      <div
-        className={styles.wrapper}
-        role="img"
-        aria-label={`${title}: ${formatCurrency(balance, currency, lang)}`}
-      >
-        <Bar data={data} options={options} />
+      <div className={styles.wrapper}>
+        <Bar
+          data={data}
+          options={options}
+          aria-label={`${title}: ${formatCurrency(balance, currency, lang)}`}
+        />
       </div>
     );
   }
@@ -123,8 +123,8 @@ export default function BalanceChart({
 
     return (
       <div>
-        <div className={styles.wrapper} role="img" aria-label={title}>
-          <Bar data={data} options={options} />
+        <div className={styles.wrapper}>
+          <Bar data={data} options={options} aria-label={title} />
         </div>
         <ul className="sr-only" aria-label={`${title} monthly summary`}>
           {monthlyData.map((m) => (
@@ -171,8 +171,8 @@ export default function BalanceChart({
 
   return (
     <div>
-      <div className={styles.pieWrapper} role="img" aria-label={`${title}: ${summaryText}`}>
-        <Pie data={pieData} options={pieOptions} />
+      <div className={styles.pieWrapper}>
+        <Pie data={pieData} options={pieOptions} aria-label={`${title}: ${summaryText}`} />
       </div>
       <ul className="sr-only" aria-label={`${title} breakdown`}>
         {spendingData.map((item) => (

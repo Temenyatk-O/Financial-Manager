@@ -1,0 +1,22 @@
+{
+  "name": "financial-manager-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "test:tier1": "playwright test tests/tier1",
+    "test:tier2": "playwright test tests/tier2",
+    "test:tier3": "playwright test tests/tier3",
+    "test:tier4": "playwright test tests/tier4",
+    "list": "playwright test --list",
+    "typecheck": "tsc --noEmit",
+    "test:report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.0",
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^22.10.0",
+    "typescript": "^5.8.0"
+  }
+}

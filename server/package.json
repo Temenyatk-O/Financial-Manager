@@ -7,7 +7,7 @@
     "dev": "node --watch src/server.js",
     "migrate": "node src/db/migrate.js",
     "lint": "node -e \"const fs=require('fs'),cp=require('child_process'),path=require('path');function walk(d){for(const e of fs.readdirSync(d,{withFileTypes:true})){const p=path.join(d,e.name);if(e.isDirectory())walk(p);else if(p.endsWith('.js'))cp.execFileSync(process.execPath,['--check',p],{stdio:'inherit'});}}walk('src');console.log('Lint syntax check passed');\"",
-    "test": "echo \"Error: no test specified (added in M4)\" && exit 1"
+    "test": "node --test tests/*.test.js"
   },
   "keywords": [],
   "author": "",

@@ -4,7 +4,7 @@ const TOKEN_KEY = 'fm_token';
 const USER_KEY = 'fm_user';
 const UNAUTHORIZED_EVENT = 'fm:unauthorized';
 
-export const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace(/\/+$/, '');
+export const API_BASE_URL = (import.meta.env?.VITE_API_URL || 'http://localhost:5000/api').replace(/\/+$/, '');
 
 export class ApiClientError extends Error {
   status: number;
