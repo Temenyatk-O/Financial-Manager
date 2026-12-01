@@ -129,9 +129,9 @@ Authoritative REST API and frontend route contract for `server/`, `client/`, and
 
 ---
 
-## 4. Phase 0 Legacy Server Route Mapping (Deprecated)
+## 4. Legacy Phase 0 Server Routes (Removed)
 
-Before Phase 1–2 completes, the legacy `server/routes/*.js` files expose unprotected routes with `:userId` parameters and `/add` suffixes. These are **deprecated** and replaced in Phase 1–2:
+The legacy `server/routes/*.js` files that exposed unprotected `:userId` and `/add` routes have been removed and replaced by the JWT-protected endpoints in Section 2:
 
 | Legacy Phase 0 Route | Target Phase 1–2 Replacement |
 |---|---|

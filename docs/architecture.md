@@ -1,6 +1,6 @@
 # Architecture Specification — Financial Manager
 
-This document defines the target production architecture across **Phases 0–5** and maps every legacy Phase 0 baseline defect to its target fix.
+This document defines the implemented production architecture across **Phases 0–5** and maps every legacy Phase 0 baseline defect to its completed fix.
 
 ---
 
@@ -99,5 +99,5 @@ This document defines the target production architecture across **Phases 0–5**
 | **Auth & IDOR** | Plaintext `password === user.password_hash`, no JWT issued, `:userId` in URLs with zero ownership checks, hardcoded `CORS` | `bcrypt` (cost 12), JWT Bearer auth, `req.user.id` + ownership SQL checks, `zod`, `helmet`, `CORS_ORIGIN`, rate limits | **M2 (Phase 1)** |
 | **Backend & DB** | `body-parser` missing from `package.json`, broken `"main": "index.js"`, single DB connection, 2-arg `(err, res)` handler, **first-expense inserts `+amount` into `balances`**, no pagination or `PUT/DELETE /transactions/:id` | Layered `server/src/`, `mysql2/promise` pool + `withTransaction`, atomic signed initial-expense balance, 4-arg `errorHandler`, pagination & filters, `001`–`002` migrations, `openapi.yaml` | **M2 (Phase 2)** |
 | **Frontend & A11y** | CRA `react-scripts`, accidental backend deps in `client/package.json`, `Dashboard.js` `useState` crash (`const [setRefreshTrigger]`), `GoalsList.js` uses `currentOverallBalance`, duplicate charts, non-accessible `<div>` modal/menus | Vite + React 19 + strict TS + CSS Modules/`tokens.css`, `apiClient`, `AuthContext`, `ProtectedRoute`, bug fixes, WCAG 2.1 AA (`<dialog>`, landmarks, `useId()`, live regions) | **M3 (Phase 3)** |
-| **Tests, Docker, CI** | No tests, no `docker-compose.yml`, no CI workflow | Local-first Vitest + Supertest + RTL + Playwright/axe, `docker-compose.yml`, `.github/workflows/ci.yml` | **M4 (Phase 4)** |
+| **Tests, Docker, CI** | No tests, no `docker-compose.yml`, no CI workflow | `node:test` suites (`server/tests/`, `client/src/**/*.test.ts`), Playwright + `@axe-core/playwright` (`e2e/`), `docker-compose.yml`, `.github/workflows/ci.yml` | **M4 (Phase 4)** |
 | **Feature Packs** | Static single-page tracking, fake `Forget.js` alert, fake `Header.js` language dropdown | 5.1 Edit/Delete & Goal Contribute -> 5.2 Filters & Analytics -> 5.3 Budgets -> 5.4 Recurring -> 5.5 CSV Export/Import -> 5.6 Custom Categories & Currency -> 5.7 Profile, Theme, `EN`/`ES` i18n, Password Reset | **M5–M6 (Phase 5)** |

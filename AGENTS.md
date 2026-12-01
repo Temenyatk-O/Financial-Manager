@@ -6,14 +6,14 @@ Operational guidelines, architecture contracts, security invariants, and tooling
 
 ## 1. Architecture Map & Phase Status
 
-This repository is undergoing a structured multi-phase modernization (`Phases 0–5`). Always distinguish the **Phase 0 Baseline** (currently on disk) from the **Target Architecture** (delivered across Phases 1–5):
+Phases **0–5** are **completed and active on disk**:
 
-| Layer | Phase 0 Baseline (Current) | Target Architecture (Phases 2–5) |
+| Layer | Legacy Phase 0 (Replaced) | Active Architecture (Phases 1–5 Complete) |
 |---|---|---|
-| **Frontend (`client/`)** | Create React App (`react-scripts@5.0.1`), `.js` files, inline `styles` objects, port `3000`, accidental backend deps in `client/package.json` | **Vite + React 19 + strict TypeScript (`.tsx`/`.ts`) + CSS Modules (`*.module.css`) & CSS Variables (`src/styles/tokens.css`)**, port `5173`, `AuthContext`, `ProtectedRoute`, centralized `apiClient` (`VITE_API_URL`), `ThemeContext`, `I18nContext` (`EN`/`ES`), Chart.js via `react-chartjs-2`, WCAG 2.1 AA with native `<dialog>` modals |
-| **Backend (`server/`)** | Flat `server/app.js`, `server/db.js` (single connection), `routes/`, `controllers/`, broken `package.json` `"main": "index.js"`, undeclared `body-parser`, plaintext passwords, `:userId` IDOR | **Express 5 layered clean architecture (`server/src/`)**: `config/`, `db/`, `middleware/`, `validators/`, `routes/`, `controllers/`, `services/`, `repositories/`, `docs/openapi.yaml` (`/api/docs` in non-prod), `mysql2/promise` pool, `bcrypt` + JWT + `zod` + `helmet` + rate limiting |
-| **Database (`db.sql` -> `server/migrations/`)** | Manual `db.sql` import (`users`, `categories`, `transactions`, `balances`, `goals`) | Versioned, idempotent SQL migrations `001`–`006` tracked in `schema_migrations`, compatible with both **MySQL 8** and **local XAMPP MariaDB 10.4.32** |
-| **Testing & Infra** | No automated tests, no Docker, no CI | Vitest + Supertest (`server/tests/`), Vitest + RTL (`client/src/**/*.test.*`), Playwright + `@axe-core/playwright` (`e2e/`), `docker-compose.yml`, `.github/workflows/ci.yml` |
+| **Frontend (`client/`)** | Create React App, `.js` files, inline `styles` | **Vite + React 19 + strict TypeScript (`.tsx`/`.ts`) + CSS Modules (`*.module.css`) & CSS Variables (`src/styles/tokens.css`)**, port `5173`, `AuthContext`, `ProtectedRoute`, centralized `apiClient` (`VITE_API_URL`), `ThemeContext`, `I18nContext` (`EN`/`ES`), Chart.js via `react-chartjs-2`, WCAG 2.1 AA with native `<dialog>` modals |
+| **Backend (`server/`)** | Flat `server/app.js`, plaintext passwords, `:userId` IDOR | **Express 5 layered clean architecture (`server/src/`)**: `config/`, `db/`, `middleware/`, `validators/`, `routes/`, `controllers/`, `services/`, `repositories/`, `docs/openapi.yaml` (`/api/docs` in non-prod), `mysql2/promise` pool, `bcrypt` + JWT + `zod` + `helmet` + rate limiting |
+| **Database (`server/migrations/`)** | Manual `db.sql` import | Versioned, idempotent SQL migrations `001`–`006` tracked in `schema_migrations`, compatible with both **MySQL 8** and **local XAMPP MariaDB 10.4.32** |
+| **Testing & Infra** | None | `node:test` API integration suite (`server/tests/api.test.js`), `node:test` TS unit tests (`client/src/**/*.test.ts`), Playwright + `@axe-core/playwright` (`e2e/tests/e2e-a11y.spec.ts`), `docker-compose.yml`, `.github/workflows/ci.yml` |
 
 ### Locked-In Architectural Choices (Non-Negotiable)
 - **Frontend Styling**: Use **CSS Modules (`*.module.css`) + CSS Variables (`src/styles/tokens.css`)** ONLY. **Do NOT install Tailwind CSS** and **do NOT keep or use `styled-components`**.
@@ -95,20 +95,20 @@ financial-manager/
   ```
 - **Local-First Database**: Docker is not installed on the primary dev host. Local verification uses an isolated local MySQL-protocol DB (e.g., `C:\xampp\mysql\bin\mysqld.exe` MariaDB `10.4.32` with an isolated `--datadir` and test port, or local MySQL/PostgreSQL if configured).
 
-### Command Matrix (Phase 0 Baseline vs. Target Phases 2–4)
+### Active Command Matrix
 
-| Scope | Action | Phase 0 Baseline (Current) | Target (Phases 2–4) |
-|---|---|---|---|
-| `server/` | Start / Dev | `node app.js` (`package.json` `"main": "index.js"` is broken) | `npm start` / `npm run dev` (`node --watch src/server.js`) |
-| `server/` | DB Migrate | Import `db.sql` manually | `npm run migrate` (`node src/db/migrate.js`) |
-| `server/` | Test | *(Not yet implemented — `npm test` exits `1`)* | `npm test` (Vitest + Supertest) |
-| `server/` | Lint | *(Not yet configured)* | `npm run lint` |
-| `server/` | Audit | `NODE_OPTIONS=--use-system-ca npm audit --omit=dev` | `npm audit --omit=dev` (0 high/critical) |
-| `client/` | Dev | `npm start` (CRA on port `3000`) | `npm run dev` (Vite on port `5173`) |
-| `client/` | Build / Typecheck | `npm run build` (CRA) | `npm run typecheck && npm run build` (`tsc --noEmit && vite build`) |
-| `client/` | Test | `npm test` (CRA Jest) | `npm test` (Vitest + React Testing Library) |
-| `client/` | Lint | *(CRA ESLint)* | `npm run lint` |
-| `e2e/` | E2E & A11y | *(Created in E2E Track / Phase 4)* | `npx playwright test` (with `NODE_OPTIONS=--use-system-ca`) |
+| Scope | Action | Command |
+|---|---|---|
+| `server/` | Start / Dev | `npm start` / `npm run dev` (`node --watch src/server.js`) |
+| `server/` | DB Migrate | `npm run migrate` (`node src/db/migrate.js`) |
+| `server/` | Test | `npm test` (`node --test tests/*.test.js`) |
+| `server/` | Lint | `npm run lint` |
+| `server/` | Audit | `npm audit --omit=dev` (0 high/critical) |
+| `client/` | Dev | `npm run dev` (Vite on port `5173`) |
+| `client/` | Build / Typecheck | `npm run typecheck && npm run build` (`tsc --noEmit && vite build`) |
+| `client/` | Test | `npm test` (`node --experimental-strip-types --test src/**/*.test.ts`) |
+| `client/` | Lint | `npm run lint` (`tsc --noEmit`) |
+| `e2e/` | E2E & A11y | `npx playwright test` (Playwright + `@axe-core/playwright` on `1280x800` & `375x812`) |
 
 ---
 

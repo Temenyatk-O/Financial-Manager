@@ -8,14 +8,14 @@ A full-stack personal finance web application (React + Express + MySQL) for trac
 
 ---
 
-## Current Status vs. Target Modernization
+## Modernization Status (Phases 0–5 Complete)
 
-This repository is being upgraded across **Phases 0–5**:
-- **Phase 0 (Current Baseline)**: Git hygiene & documentation complete. Legacy backend (`server/app.js`) and legacy Create React App frontend (`client/src/App.js`) are preserved intact prior to Phase 1–5 implementation.
-- **Phases 1–2 (Security & Backend Refactor)**: `bcrypt` hashing, JWT Bearer auth, Zod validation, `helmet`/rate limits, layered `server/src/`, pooled `mysql2/promise` DB, atomic balance fixes, versioned SQL migrations (`001`–`006`), OpenAPI at `/api/docs`.
-- **Phase 3 (Frontend Modernization)**: Vite + React 19 + strict TypeScript + CSS Modules & CSS Variables (`tokens.css`) + WCAG 2.1 AA accessibility.
-- **Phase 4 (Testing, Docker & CI)**: Local-first automated test suites (Vitest + Supertest + RTL + Playwright/axe), `docker-compose.yml`, and GitHub Actions CI.
-- **Phase 5 (Feature Packs 5.1–5.7)**: Inline transaction edit/delete, goal contributions, analytics & trend charts, monthly budgets, recurring transactions, CSV import/export, custom categories & multi-currency, user profile, Dark/Light theme, `EN`/`ES` i18n, and real password reset.
+All modernization phases (**Phases 0–5**) are implemented and verified:
+- **Phase 0 (Git Hygiene & Docs)**: Reconciled `main`, integrated `client/` into the monorepo, untracked `server/.env` & `node_modules/`, and added `AGENTS.md`, `README.md`, and `docs/`.
+- **Phases 1–2 (Security & Backend Architecture)**: `bcrypt` (cost 12) hashing, JWT Bearer auth (`requireAuth`), Zod validation, `helmet`/rate limits, layered `server/src/`, pooled `mysql2/promise` DB (`withTransaction`), atomic balance fixes, versioned SQL migrations (`001`–`006`), and OpenAPI at `/api/docs`.
+- **Phase 3 (Frontend Modernization)**: Vite + React 19 + strict TypeScript + CSS Modules & CSS Variables (`tokens.css`) + WCAG 2.1 AA accessibility (`<dialog>` modals, landmarks, `useId()` forms, accessible charts/tables).
+- **Phase 4 (Testing, Docker & CI)**: Local-first automated test suites (`node:test` in `server/` & `client/`, Playwright + `@axe-core/playwright` in `e2e/`), `docker-compose.yml`, and `.github/workflows/ci.yml`.
+- **Phase 5 (Feature Packs 5.1–5.7)**: Inline transaction edit/delete, goal contributions, search/filters & monthly cashflow analytics, monthly budgets & alerts, recurring transactions with auto-materialization, formula-safe CSV import/export, custom categories & multi-currency (`Intl.NumberFormat`), user profile settings, Dark/Light theme, `EN`/`ES` i18n, and token-based password reset.
 
 ---
 
@@ -44,33 +44,39 @@ Copy-Item client\.env.example client\.env
 
 Update `server/.env` with your local database credentials and (for Phase 1+) a strong `JWT_SECRET`.
 
-### 2. Initialize the Database
-- **Phase 0 Baseline**: Import `db.sql` into your local MySQL/MariaDB instance (`CREATE DATABASE financial_manager;` and execute `db.sql`).
-- **Phase 2+ Target**: Run versioned idempotent migrations:
-  ```powershell
-  cd server
-  npm run migrate
-  ```
+### 2. Initialize / Migrate the Database
+Run versioned idempotent migrations (`001`–`006`) against your local MySQL/MariaDB instance (automatically upgrades legacy `db.sql` databases and hashes any plaintext passwords):
+```powershell
+cd server
+npm install
+npm run migrate
+```
 
 ### 3. Run Backend (`server/`)
 ```powershell
 cd server
-npm install
-# Phase 0 baseline:
-node app.js
-# Phase 2+ target:
-# npm run dev
+npm run dev
 ```
-The API listens on `http://localhost:5000` (check health via `GET /api/ping-db`).
+The API listens on `http://localhost:5000` (health: `GET /api/ping-db`, Swagger docs: `http://localhost:5000/api/docs`).
 
 ### 4. Run Frontend (`client/`)
 ```powershell
 cd client
 npm install
-# Phase 0 baseline (Create React App on port 3000):
-npm start
-# Phase 3+ target (Vite + TypeScript on port 5173):
-# npm run dev
+npm run dev
+```
+The Vite app runs on `http://localhost:5173`.
+
+### 5. Run Automated Tests
+```powershell
+# Backend API integration suite (Node test runner)
+cd server; npm test
+
+# Frontend unit tests & typecheck
+cd client; npm test; npm run typecheck
+
+# Playwright E2E + axe-core WCAG 2.1 AA suite (requires running DB, server, and client)
+cd e2e; npx playwright test
 ```
 
 ---
@@ -102,6 +108,16 @@ server/ (Express 5 Layered API + Zod + Helmet + Rate Limit)
 MySQL 8 / MariaDB 10.4+ (Versioned Migrations 001–006)
 ```
 
-- **Architecture Specification**: See [`docs/architecture.md`](docs/architecture.md) for frontend/backend module boundaries, migration history (`001`–`006`), and the legacy-vs-target roadmap.
+- **Architecture Specification**: See [`docs/architecture.md`](docs/architecture.md) for frontend/backend module boundaries and migration history (`001`–`006`).
 - **API & Route Contract**: See [`docs/api-contract.md`](docs/api-contract.md) for all `/api/*` endpoints, JWT payload/headers, error envelopes (`{ error, code, details }`), and client routes.
-- **Interactive API Docs (Phase 2+ dev)**: `GET http://localhost:5000/api/docs` (Swagger UI serving `server/docs/openapi.yaml`).
+- **Interactive API Docs (dev)**: `GET http://localhost:5000/api/docs` (Swagger UI serving `server/docs/openapi.yaml`).
+
+---
+
+## Future Upgrades & Extension Roadmap
+
+Clean extension points for upcoming iterations:
+- **Email & OAuth Integration**: Wire `SMTP_*` transport in `server/src/services/authService.js` for production password resets and add OAuth2 providers.
+- **Multi-Account / Wallet Tracking**: Introduce an `accounts` table (checking, savings, credit) with transfers and per-account balances.
+- **Bank Feed / OFX Sync**: Extend the Phase 5.5 import pipeline (`server/src/services/transactionService.js`) with OFX/QIF parsers or bank aggregator webhooks.
+- **UI Refinements & PDF Reports**: Layer screen-by-screen visual polish (e.g., via Mobbin references if upgraded) and add downloadable monthly PDF statements.
